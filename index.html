@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050612" />
+  <title>NEON DRIFT: OVERDRIVE — 3D Space Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050612'/%3E%3Cpolygon points='52,32 14,14 24,32 14,50' fill='%2300f5d4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="danger-vignette" class="danger-vignette hidden"></div>
+
+    <!-- Top In-Game HUD -->
+    <header id="hud" class="hidden" aria-label="Game HUD">
+      <div class="hud-left">
+        <div class="stat-pill hp-pill" title="Ship Hull Armor">
+          <span class="label">HULL</span>
+          <div id="hud-hp-bars" class="hp-bars"></div>
+        </div>
+        <div class="stat-pill score-pill">
+          <span class="label">SCORE</span>
+          <span id="hud-score" class="value">0</span>
+        </div>
+        <div id="combo-pill" class="stat-pill combo-pill hidden">
+          <span id="hud-combo" class="value">x1</span>
+          <div class="combo-bar-track">
+            <div id="hud-combo-bar" class="combo-bar-fill"></div>
+          </div>
+        </div>
+        <div id="mission-pill" class="stat-pill mission-pill hidden">
+          <span id="hud-mission-text" class="mission-text">🎯 DEFEAT 5 ALIENS (0/5)</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="wave-badge" class="wave-badge">
+          <span id="hud-wave">WAVE 1</span>
+          <div class="wave-progress-track">
+            <div id="hud-wave-bar" class="wave-progress-fill"></div>
+          </div>
+        </div>
+        <div id="danger-zone-badge" class="danger-zone-badge hidden">
+          <span class="dz-title">☠ DANGER ZONE • 2X $</span>
+          <span id="hud-dz-timer" class="dz-timer">01:00</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-pill credits-pill" title="Money Earned">
+          <span class="coin-dot">$</span>
+          <span id="hud-money" class="value">0</span>
+        </div>
+        <div class="stat-pill diamond-pill" title="Diamonds">
+          <span class="diamond-dot">💎</span>
+          <span id="hud-diamonds" class="value">0</span>
+        </div>
+        <div id="hud-powerups" class="powerup-badges"></div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Mute / Unmute (M)">
+          <span id="mute-icon">🔊</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause Game" title="Pause (P / Esc)">
+          <span>❚❚</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Wave Announcement Banner -->
+    <div id="wave-banner" class="wave-banner hidden">
+      <span id="wave-banner-title">WAVE 1</span>
+      <span id="wave-banner-sub">GET READY</span>
+    </div>
+
+    <!-- Meme Reaction & Aura Farming Toast (Pixel Art) -->
+    <div id="meme-toast" class="meme-toast hidden" aria-live="polite">
+      <div class="meme-art">
+        <canvas id="meme-pixel-canvas" width="16" height="16"></canvas>
+      </div>
+      <div class="meme-copy">
+        <span id="meme-kicker" class="meme-kicker">AURA FARMING</span>
+        <strong id="meme-title" class="meme-title">+1000 AURA!</strong>
+        <span id="meme-sub" class="meme-sub">SIGMA PILOT DETECTED</span>
+      </div>
+    </div>
+
+    <!-- PvP Live Scoreboard & Respawn Banner -->
+    <aside id="pvp-board" class="pvp-board hidden" aria-label="PvP Scoreboard"></aside>
+    <div id="pvp-respawn-banner" class="wave-banner danger-mode hidden">
+      <span id="pvp-respawn-title">SHIP DESTROYED</span>
+      <span id="pvp-respawn-sub">RESPAWNING IN 2s...</span>
+    </div>
+
+    <!-- Ship Gadgets Dock (Ammo-Based: Buy in Hangar!) -->
+    <div id="gadget-bar" class="gadget-bar hidden" aria-label="Ship Gadgets">
+      <button id="btn-gadget-emp" class="gadget-btn" type="button" title="EMP Bomb (1 / Q)">
+        <span class="gadget-key">1</span>
+        <span id="stock-emp" class="gadget-stock">0</span>
+        <canvas id="icon-gadget-emp" class="gadget-pixel-canvas" width="16" height="16"></canvas>
+        <span class="gadget-name">BOMB</span>
+        <span id="cd-emp" class="gadget-cd hidden"></span>
+      </button>
+      <button id="btn-gadget-drones" class="gadget-btn" type="button" title="Orbital Drones (2 / E)">
+        <span class="gadget-key">2</span>
+        <span id="stock-drones" class="gadget-stock">0</span>
+        <canvas id="icon-gadget-drones" class="gadget-pixel-canvas" width="16" height="16"></canvas>
+        <span class="gadget-name">DRONE</span>
+        <span id="cd-drones" class="gadget-cd hidden"></span>
+      </button>
+      <button id="btn-gadget-missiles" class="gadget-btn" type="button" title="Front Nose Missiles (3 / R)">
+        <span class="gadget-key">3</span>
+        <span id="stock-missiles" class="gadget-stock">0</span>
+        <canvas id="icon-gadget-missiles" class="gadget-pixel-canvas" width="16" height="16"></canvas>
+        <span class="gadget-name">MISSILE</span>
+        <span id="cd-missiles" class="gadget-cd hidden"></span>
+      </button>
+      <button id="btn-gadget-nova" class="gadget-btn" type="button" title="Nova Laser Beam (4 / F)">
+        <span class="gadget-key">4</span>
+        <span id="stock-nova" class="gadget-stock">0</span>
+        <canvas id="icon-gadget-nova" class="gadget-pixel-canvas" width="16" height="16"></canvas>
+        <span class="gadget-name">BEAM</span>
+        <span id="cd-nova" class="gadget-cd hidden"></span>
+      </button>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls" class="hidden">
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base hidden">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+      <button id="btn-touch-dash" class="touch-dash-btn" type="button">
+        <span>DASH</span>
+      </button>
+    </div>
+
+    <!-- Mobile Portrait Rotate-to-Landscape Prompt (Shows First on Mobile Portrait) -->
+    <section id="rotate-overlay" class="rotate-overlay hidden" aria-label="Rotate Device">
+      <div class="rotate-card">
+        <div class="rotate-phone-anim" aria-hidden="true">📱</div>
+        <span class="brand-tag">BETTER IN LANDSCAPE</span>
+        <h2>ROTATE YOUR SCREEN</h2>
+        <p>Rotate your phone horizontally &amp; tap below for full-screen cosmic combat!</p>
+        <div class="rotate-actions">
+          <button id="btn-rotate-fullscreen" class="btn btn-primary btn-lg" type="button">⛶ ROTATE &amp; FULLSCREEN</button>
+          <button id="btn-rotate-bypass" class="btn btn-ghost btn-sm" type="button">Continue in Portrait Anyway</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Welcome & Loading Splash Screen -->
+    <section id="loading-screen" class="loading-screen active" aria-label="Welcome Loading Screen">
+      <div class="loading-backdrop-glow"></div>
+      <div class="loading-card">
+        <div class="loading-emblem">
+          <canvas id="loading-ship-canvas" width="96" height="96"></canvas>
+        </div>
+        <p class="loading-welcome">WELCOME COMMANDER • READY FOR LIFTOFF</p>
+        <h1 class="loading-title">NEON DRIFT <span>OVERDRIVE</span></h1>
+        <p class="loading-subtitle">3D COSMIC SPACE SHOOTER &amp; STARSHIP HANGAR</p>
+        <div class="loading-bar-wrap">
+          <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+        <div class="loading-meta">
+          <span id="loading-status">INITIALIZING STARDRIVE...</span>
+          <span id="loading-pct">0%</span>
+        </div>
+        <button id="btn-enter-hangar" class="btn btn-primary btn-enter-hangar" type="button">▶ ENTER HANGAR</button>
+      </div>
+    </section>
+
+    <!-- Full-Screen Landing Hangar Menu (No Card Box!) -->
+    <section id="menu-screen" class="landing-screen active" aria-label="Main Hangar Landing">
+      <div class="landing-top">
+        <div class="landing-brand">
+          <span class="brand-tag">3D SPACE HANGAR</span>
+          <h1 class="landing-title">NEON DRIFT <span>OVERDRIVE</span></h1>
+        </div>
+
+        <div class="landing-stats">
+          <div class="stat-pill">
+            <span class="label">BEST</span>
+            <span id="menu-best-score" class="value">0</span>
+          </div>
+          <div class="stat-pill credits-pill">
+            <span class="coin-dot">$</span>
+            <span id="menu-money" class="value">0</span>
+          </div>
+          <div class="stat-pill diamond-pill">
+            <span class="diamond-dot">💎</span>
+            <span id="menu-diamonds" class="value">0</span>
+          </div>
+          <button id="btn-controls" class="icon-btn sound-pill-btn" type="button" title="Control Type">🎮 AUTO</button>
+          <button id="btn-fullscreen" class="icon-btn sound-pill-btn" type="button" title="Toggle Fullscreen">⛶ FULL</button>
+          <button id="btn-menu-mute" class="icon-btn sound-pill-btn" type="button" title="Sound On/Off">🔊 SOUND: ON</button>
+        </div>
+      </div>
+
+      <!-- Center Stage around the BIG 3D Spaceship rendered on main canvas -->
+      <div class="landing-stage">
+        <button id="btn-ship-prev" class="ship-arrow" type="button" aria-label="Previous Ship">◀</button>
+        <div class="ship-stage-spacer"></div>
+        <button id="btn-ship-next" class="ship-arrow" type="button" aria-label="Next Ship">▶</button>
+      </div>
+
+      <div class="ship-info-bar">
+        <div class="ship-name-row">
+          <strong id="stage-ship-name">VIPER MK-I</strong>
+          <span id="stage-ship-class" class="shop-tier-tag">STARTER INTERCEPTOR</span>
+        </div>
+        <p id="stage-ship-stats" class="stage-ship-stats">Balanced Speed • Agile 3D Banking • Classic Plasma</p>
+        <button id="btn-ship-action" class="btn btn-secondary btn-sm" type="button">EQUIPPED</button>
+      </div>
+
+      <!-- Expandable Bottom Hangar Drawer (Upgrades / Gadgets & Ammo / Diamond Gear) -->
+      <div id="hangar-drawer" class="hangar-drawer hidden">
+        <div class="drawer-header">
+          <strong id="drawer-title">⚡ SHIP UPGRADES</strong>
+          <button id="btn-drawer-close" class="btn btn-ghost btn-xs" type="button">✕ CLOSE</button>
+        </div>
+        <div id="shop-list" class="drawer-grid"></div>
+      </div>
+
+      <!-- Clean Bottom Landing Action Bar -->
+      <div class="landing-bottom">
+        <div class="landing-tabs">
+          <button id="btn-tab-upgrades" class="btn btn-ghost" type="button">⚡ UPGRADES</button>
+          <button id="btn-tab-gadgets" class="btn btn-ghost" type="button">💣 GADGETS &amp; AMMO</button>
+          <button id="btn-tab-diamonds" class="btn btn-diamond" type="button">💎 SPECIAL GEAR</button>
+        </div>
+        <div class="landing-launch">
+          <button id="btn-play" class="btn btn-primary btn-lg" type="button">▶ LAUNCH MISSION</button>
+          <button id="btn-multiplayer" class="btn btn-pvp btn-lg" type="button">⚔ PVP ARENA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hidden fallback refs kept minimal for compatibility -->
+    <section id="shop-screen" class="overlay"></section>
+
+    <!-- Pause Overlay -->
+    <section id="pause-screen" class="overlay">
+      <div class="panel compact-panel">
+        <h2>PAUSED</h2>
+        <div class="btn-stack">
+          <button id="btn-resume" class="btn btn-primary" type="button">▶ RESUME</button>
+          <button id="btn-pause-controls" class="btn btn-ghost" type="button">🎮 CONTROLS: AUTO</button>
+          <button id="btn-pause-fullscreen" class="btn btn-ghost" type="button">⛶ FULLSCREEN</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">↻ RESTART</button>
+          <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Input Mode Overlay -->
+    <section id="controls-screen" class="overlay" aria-label="Control Settings">
+      <div class="panel controls-panel">
+        <div class="panel-header">
+          <div>
+            <h2>CONTROL TYPE</h2>
+            <span class="shop-tier-tag">CHOOSE INPUT FOR PC, TABLET OR MOBILE</span>
+          </div>
+        </div>
+        <div class="control-mode-grid">
+          <button class="control-mode-card active" type="button" data-mode="auto">
+            <strong>🤖 AUTO DETECT</strong>
+            <span>PC: Keys + Mouse • Phone/Tablet: Touch Joystick automatically.</span>
+          </button>
+          <button class="control-mode-card" type="button" data-mode="keyboard">
+            <strong>⌨️ KEYBOARD ONLY</strong>
+            <span>WASD / Arrow Keys move, Space/Shift Dash. Mouse drift ignored.</span>
+          </button>
+          <button class="control-mode-card" type="button" data-mode="mouse">
+            <strong>🖱️ MOUSE / FINGER DRAG</strong>
+            <span>Ship follows cursor or finger anywhere on screen. Click/Tap Dash.</span>
+          </button>
+          <button class="control-mode-card" type="button" data-mode="touch">
+            <strong>🕹️ VIRTUAL JOYSTICK</strong>
+            <span>On-screen floating thumbstick + Dash button on any device.</span>
+          </button>
+        </div>
+        <div class="controls-legend">
+          <span><b>MOVE:</b> WASD / Arrows / Drag / Stick</span>
+          <span><b>DASH:</b> Space / Shift / Click / Dash Btn</span>
+          <span><b>GADGETS:</b> Keys 1-4 (Q/E/R/F) or Tap Dock</span>
+        </div>
+        <button id="btn-controls-close" class="btn btn-primary" type="button">✓ DONE</button>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameover-screen" class="overlay">
+      <div class="panel gameover-panel">
+        <div id="new-record-badge" class="record-badge hidden">★ NEW HIGH SCORE! ★</div>
+        <h2>SHIP DESTROYED</h2>
+
+        <div class="gameover-score-box">
+          <span class="mini-label">FINAL SCORE</span>
+          <span id="go-score" class="big-score">0</span>
+        </div>
+
+        <div class="stats-row">
+          <div class="mini-card">
+            <span class="mini-label">WAVE</span>
+            <span id="go-wave" class="mini-value">1</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">DEFEATED</span>
+            <span id="go-sliced" class="mini-value">0</span>
+          </div>
+          <div class="mini-card accent-gold">
+            <span class="mini-label">LOOT EARNED</span>
+            <span id="go-money" class="mini-value">+$0</span>
+          </div>
+        </div>
+
+        <!-- Rewarded Ad Monetization Hooks -->
+        <div id="go-next-upgrade" class="next-upgrade-hint hidden"></div>
+        <div class="reward-actions">
+          <button id="btn-revive-ad" class="btn btn-reward" type="button">
+            📺 REVIVE &amp; KEEP SCORE <small>(Free Reward)</small>
+          </button>
+          <button id="btn-double-money-ad" class="btn btn-gold" type="button">
+            💰 2X MONEY <small>(Watch Ad)</small>
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-retry" class="btn btn-primary" type="button">↻ FLY AGAIN</button>
+          <button id="btn-go-shop" class="btn btn-secondary" type="button">🚀 UPGRADE</button>
+          <button id="btn-go-menu" class="btn btn-ghost" type="button">MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Local Rewarded Ad Simulator Modal -->
+    <section id="ad-modal" class="overlay">
+      <div class="panel compact-panel ad-panel">
+        <div class="brand-tag">REWARDED AD PREVIEW</div>
+        <h3>SPONSORED BREAK</h3>
+        <p id="ad-status-text">Reward unlocks in <strong id="ad-countdown">3</strong>s...</p>
+        <div class="ad-progress-track">
+          <div id="ad-progress-bar" class="ad-progress-fill"></div>
+        </div>
+        <button id="btn-ad-cancel" class="btn btn-ghost" type="button">Skip (No Reward)</button>
+      </div>
+    </section>
+
+    <!-- Multiplayer PvP Lobby Overlay -->
+    <section id="mp-screen" class="overlay">
+      <div class="panel mp-panel">
+        <div class="panel-header">
+          <div>
+            <h2>⚔ PVP SPACE ARENA</h2>
+            <span id="mp-conn-status" class="shop-tier-tag">CONNECTING TO SERVER...</span>
+          </div>
+          <button id="btn-mp-back" class="btn btn-ghost btn-sm" type="button">← MENU</button>
+        </div>
+
+        <div class="mp-name-row">
+          <label for="mp-name-input">PILOT CALLSIGN</label>
+          <input id="mp-name-input" type="text" maxlength="14" placeholder="PILOT-1" />
+        </div>
+
+        <div id="mp-lan-box" class="mp-lan-box hidden">
+          <span class="mp-lan-label">📱 OPEN ON OTHER DEVICES (SAME WI-FI):</span>
+          <div class="mp-lan-row">
+            <code id="mp-lan-url">http://localhost:4173</code>
+            <button id="btn-mp-copy-url" class="btn btn-ghost btn-xs" type="button">COPY</button>
+          </div>
+        </div>
+
+        <p id="mp-error-msg" class="mp-error hidden"></p>
+
+        <!-- Entry View: Quick Match / Create / Join -->
+        <div id="mp-entry-view" class="mp-section">
+          <button id="btn-mp-quick" class="btn btn-pvp btn-lg" type="button">
+            ⚡ QUICK MATCH (AUTO JOIN)
+          </button>
+          <div class="mp-divider"><span>OR PRIVATE ROOM WITH FRIENDS</span></div>
+          <button id="btn-mp-create" class="btn btn-primary" type="button">
+            ➕ CREATE ROOM
+          </button>
+          <div class="mp-join-row">
+            <input id="mp-code-input" type="text" maxlength="4" placeholder="ROOM CODE (E.G. X7K2)" />
+            <button id="btn-mp-join" class="btn btn-secondary" type="button">JOIN</button>
+          </div>
+        </div>
+
+        <!-- Room Waiting View -->
+        <div id="mp-room-view" class="mp-section hidden">
+          <div class="mp-room-banner">
+            <div>
+              <span class="mini-label">SHARE ROOM CODE</span>
+              <strong id="mp-room-code" class="mp-room-code">----</strong>
+            </div>
+            <span class="mp-goal-tag">FIRST TO 7 KILLS • 2:00</span>
+          </div>
+
+          <div id="mp-player-list" class="mp-player-list"></div>
+
+          <div class="btn-row">
+            <button id="btn-mp-start" class="btn btn-primary" type="button">▶ START FIGHT</button>
+            <button id="btn-mp-leave" class="btn btn-ghost" type="button">LEAVE ROOM</button>
+          </div>
+          <p id="mp-wait-hint" class="mp-wait-hint">Waiting for at least 2 players to join...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multiplayer Match Over Podium -->
+    <section id="mp-gameover-screen" class="overlay">
+      <div class="panel mp-panel">
+        <div id="mp-win-badge" class="record-badge">★ VICTORY ★</div>
+        <h2 id="mp-winner-title">MATCH COMPLETE</h2>
+        <p id="mp-reward-sub" class="shop-sub">+$0 Money earned</p>
+
+        <div id="mp-standings-list" class="mp-standings-list"></div>
+
+        <div class="btn-row">
+          <button id="btn-mp-rematch" class="btn btn-primary" type="button">↻ REMATCH</button>
+          <button id="btn-mp-exit-lobby" class="btn btn-ghost" type="button">LOBBY</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/monetization.js"></script>
+  <script defer src="js/multiplayer.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>

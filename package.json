@@ -1,0 +1,12 @@
+{
+  "name": "neon-drift-overdrive",
+  "version": "1.0.0",
+  "description": "NEON DRIFT: OVERDRIVE 3D — HTML5 Space Arcade with Real-Time Multiplayer PvP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
