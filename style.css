@@ -2057,23 +2057,26 @@ kbd {
     font-size: 12px;
   }
   .touch-dash-btn {
-    right: 14px;
-    bottom: calc(env(safe-area-inset-bottom) + 84px);
-    width: 68px;
-    height: 68px;
-    font-size: 12px;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 114px);
+    width: 64px;
+    height: 64px;
+    font-size: 11px;
   }
   .joystick-zone {
     bottom: 72px;
     height: 55%;
   }
   .gadget-bar {
-    gap: 6px;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 5px;
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
+
   .gadget-btn {
-    width: 58px;
-    height: 50px;
+    width: 56px;
+    height: 46px;
   }
   .gadget-pixel-canvas {
     width: 21px;

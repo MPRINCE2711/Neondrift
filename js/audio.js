@@ -7,11 +7,11 @@
   'use strict';
 
   const BGM_SECTIONS = {
-    menu: { start: 0.0, end: 18.8, vol: 0.36 },      // Deep cosmic intro pads & rising arpeggios
-    combat: { start: 19.2, end: 47.2, vol: 0.38 },   // Tight arcade electronic groove
-    boss: { start: 49.0, end: 78.8, vol: 0.44 },     // High-energy Danger Zone / Boss / PvP drop
-    overdrive: { start: 111.0, end: 141.5, vol: 0.46 }, // Climax Fever Overdrive drop
-    gameover: { start: 159.0, end: 178.0, vol: 0.30 }   // Atmospheric synth outro fade
+    menu: { file: 'assets/bgm_menu.mp3', vol: 0.36 },
+    combat: { file: 'assets/bgm_combat.mp3', vol: 0.38 },
+    boss: { file: 'assets/bgm_boss.mp3', vol: 0.44 },
+    overdrive: { file: 'assets/bgm_overdrive.mp3', vol: 0.46 },
+    gameover: { file: 'assets/bgm_gameover.mp3', vol: 0.30 }
   };
 
   class SoundFX {
@@ -24,8 +24,8 @@
       this.memeBus = null;
       this.bgmBus = null;
       this._distCurve = null;
-      this.bgmBuffer = null;
-      this.bgmLoading = false;
+      this.bgmBuffers = {};
+      this.bgmLoadingMap = {};
       this.bgmMode = null;
       this._desiredBgmMode = 'menu';
       this._activeBgm = null; // { source, gain, mode }
@@ -76,23 +76,24 @@
       } else {
         this._syncBgmPlayback();
       }
-      this._loadBgm();
+      this._loadBgm(this._desiredBgmMode || 'menu');
     }
 
-    _loadBgm() {
-      if (this.bgmBuffer || this.bgmLoading || !this.ctx || typeof fetch !== 'function') return;
-      this.bgmLoading = true;
-      fetch('assets/bgm.mp3')
+    _loadBgm(mode) {
+      const target = BGM_SECTIONS[mode] ? mode : 'menu';
+      if (this.bgmBuffers[target] || this.bgmLoadingMap[target] || !this.ctx || typeof fetch !== 'function') return;
+      this.bgmLoadingMap[target] = true;
+      fetch(BGM_SECTIONS[target].file)
         .then((res) => (res.ok ? res.arrayBuffer() : null))
         .then((buf) => (buf && this.ctx ? this.ctx.decodeAudioData(buf) : null))
         .then((decoded) => {
-          this.bgmLoading = false;
+          this.bgmLoadingMap[target] = false;
           if (!decoded) return;
-          this.bgmBuffer = decoded;
+          this.bgmBuffers[target] = decoded;
           this._syncBgmPlayback();
         })
         .catch(() => {
-          this.bgmLoading = false;
+          this.bgmLoadingMap[target] = false;
         });
     }
 
@@ -100,14 +101,21 @@
       const target = BGM_SECTIONS[mode] ? mode : 'menu';
       if (this._desiredBgmMode === target && this._activeBgm && this._activeBgm.mode === target) return;
       this._desiredBgmMode = target;
+      this._loadBgm(target);
       this._syncBgmPlayback();
     }
 
     _syncBgmPlayback() {
-      if (!this.ctx || !this.bgmBuffer || !this.bgmBus) return;
+      if (!this.ctx || !this.bgmBus) return;
       if (this.ctx.state === 'suspended') return;
       const mode = this._desiredBgmMode || 'menu';
       if (this._activeBgm && this._activeBgm.mode === mode) return;
+
+      const buf = this.bgmBuffers[mode];
+      if (!buf) {
+        this._loadBgm(mode);
+        return;
+      }
 
       const sec = BGM_SECTIONS[mode] || BGM_SECTIONS.menu;
       const now = this.ctx.currentTime;
@@ -123,15 +131,9 @@
         } catch (_) {}
       }
 
-      const dur = this.bgmBuffer.duration || 180;
-      const loopStart = Math.min(sec.start, Math.max(0, dur - 2));
-      const loopEnd = Math.min(sec.end, dur - 0.05);
-
       const src = this.ctx.createBufferSource();
-      src.buffer = this.bgmBuffer;
+      src.buffer = buf;
       src.loop = true;
-      src.loopStart = loopStart;
-      src.loopEnd = loopEnd;
 
       const fadeGain = this.ctx.createGain();
       fadeGain.gain.setValueAtTime(0.0001, now);
@@ -139,7 +141,7 @@
 
       src.connect(fadeGain);
       fadeGain.connect(this.bgmBus);
-      src.start(now, loopStart);
+      src.start(now, 0);
 
       this.bgmMode = mode;
       this._activeBgm = { source: src, gain: fadeGain, mode };
@@ -484,6 +486,37 @@
     playGameOver() {
       this._tone('sawtooth', 320, 90, 0.38, 0.14, 0, { cutoff: 1400 });
       this._tone('sine', 220, 48, 0.46, 0.22, 0.16);
+    }
+
+    playThunder() {
+      this._tone('sawtooth', 1480, 260, 0.14, 0.16, 0, { cutoff: 3600 });
+      this._tone('sine', 180, 38, 0.42, 0.34, 0.04);
+      this._noise(0.36, 1800, 0.24, 0, { filterType: 'lowpass', filterEnd: 220 });
+    }
+
+    playDeathBlade() {
+      this._tone('triangle', 340, 820, 0.14, 0.14, 0);
+      this._tone('sine', 960, 440, 0.18, 0.12, 0.08);
+      this._noise(0.18, 2600, 0.11);
+    }
+
+    playNanoShield() {
+      this._tone('sine', 440, 880, 0.18, 0.14, 0);
+      this._tone('triangle', 660, 1320, 0.24, 0.12, 0.06);
+      this._tone('sine', 1320, 1760, 0.22, 0.1, 0.12);
+    }
+
+    playKamehamehaCharge() {
+      this._duckSfxForMeme(0.95);
+      this._tone('sine', 220, 880, 0.78, 0.2, 0, { bus: 'meme' });
+      this._tone('triangle', 330, 1320, 0.78, 0.14, 0.05, { bus: 'meme' });
+    }
+
+    playKamehamehaBlast() {
+      this._duckSfxForMeme(1.4);
+      this._tone('sawtooth', 190, 520, 0.45, 0.22, 0, { bus: 'meme', cutoff: 3200 });
+      this._tone('sine', 140, 46, 0.9, 0.42, 0, { bus: 'meme' });
+      this._noise(0.9, 2200, 0.28, 0, { bus: 'meme', filterType: 'lowpass', filterEnd: 420 });
     }
   }
 

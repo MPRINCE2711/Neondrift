@@ -188,6 +188,54 @@
       maxLevel: 4,
       baseCost: 70,
       costScale: 2.6
+    },
+    {
+      id: 'thunder',
+      upgradeId: 'gadgetThunder',
+      name: 'Thunder Chain Strike [5]',
+      desc: 'Strikes nearby fleets with chaining electric lightning bolts!',
+      ammoLabel: 'BOLTS',
+      packSize: 2,
+      packCost: 40,
+      maxLevel: 4,
+      baseCost: 60,
+      costScale: 2.5
+    },
+    {
+      id: 'deathblade',
+      upgradeId: 'gadgetDeathblade',
+      name: 'Death Blade Scythes [6]',
+      desc: 'Spins giant Death Scythes in a wide orbit slicing everything!',
+      ammoLabel: 'BLADES',
+      packSize: 2,
+      packCost: 45,
+      maxLevel: 4,
+      baseCost: 65,
+      costScale: 2.55
+    },
+    {
+      id: 'nanoshield',
+      upgradeId: 'gadgetNanoshield',
+      name: 'Nano Energy Shield [7]',
+      desc: 'Deploys an invincible hex Nano-Shield protecting your craft.',
+      ammoLabel: 'CELLS',
+      packSize: 2,
+      packCost: 45,
+      maxLevel: 4,
+      baseCost: 60,
+      costScale: 2.5
+    },
+    {
+      id: 'kamehameha',
+      upgradeId: 'gadgetKamehameha',
+      name: 'Super Kamehameha [8]',
+      desc: 'Goku-style ki charge into a screen-shaking Mega Plasma Beam!',
+      ammoLabel: 'KI CORES',
+      packSize: 1,
+      packCost: 65,
+      maxLevel: 4,
+      baseCost: 80,
+      costScale: 2.65
     }
   ];
 
@@ -233,7 +281,11 @@
       emp: 0,
       drones: 0,
       missiles: 0,
-      beams: 0
+      beams: 0,
+      thunder: 0,
+      deathblade: 0,
+      nanoshield: 0,
+      kamehameha: 0
     },
     upgrades: {
       weapons: 0,
@@ -247,7 +299,11 @@
       gadgetEmp: 0,
       gadgetDrones: 0,
       gadgetMissiles: 0,
-      gadgetBeams: 0
+      gadgetBeams: 0,
+      gadgetThunder: 0,
+      gadgetDeathblade: 0,
+      gadgetNanoshield: 0,
+      gadgetKamehameha: 0
     }
   };
 
@@ -496,9 +552,12 @@
       viper: { top: '#00f5d4', bot: '#008c9e', edge: '#a8fff3', flame: '#00f5d4', core: '#99f6e4' },
       phantom: { top: '#a855f7', bot: '#4c1d95', edge: '#e879f9', flame: '#c084fc', core: '#f3e8ff' },
       titan: { top: '#fb923c', bot: '#9a3412', edge: '#ffd166', flame: '#ff7b00', core: '#fed7aa' },
-      apex: { top: '#ffd166', bot: '#0369a1', edge: '#38bdf8', flame: '#38bdf8', core: '#fef08a' }
+      apex: { top: '#ffd166', bot: '#0369a1', edge: '#38bdf8', flame: '#38bdf8', core: '#fef08a' },
+      godform: { top: '#ffd166', bot: '#1e1b4b', edge: '#fef08a', flame: '#a855f7', core: '#ffffff' }
     };
-    const pal = paletteMap[shipId] || paletteMap.viper;
+    const isTransformed = Boolean(opts.transformed);
+    const activeShipId = isTransformed ? 'godform' : shipId;
+    const pal = paletteMap[activeShipId] || paletteMap.viper;
     const tint = opts.customTint || null;
 
     // Dual Engine Exhaust Plumes
@@ -614,27 +673,35 @@
       targetCtx.fillStyle = '#ffd166';
       targetCtx.fillRect(-radius * 0.38, -wingSpan * 0.62 * topScale, radius * 0.55, Math.max(2.5, radius * 0.08));
       targetCtx.fillRect(-radius * 0.38, wingSpan * 0.54 * botScale, radius * 0.55, Math.max(2.5, radius * 0.08));
-    } else if (shipId === 'apex') {
-      // CELESTIAL APEX: Ultra-dashing Godship with rotating cosmic halo, prismatic solar wings & floating energy blades!
-      const bladeHover = Math.sin(timeSec * 4.2) * radius * 0.1;
+    } else if (shipId === 'apex' || isTransformed) {
+      // CELESTIAL APEX / CRITICAL GOD-FORM: Rotating cosmic halo, prismatic solar wings & floating energy blades!
+      const bladeHover = Math.sin(timeSec * (isTransformed ? 6.5 : 4.2)) * radius * 0.12;
+      const bladeCopies = isTransformed ? 3 : 1;
 
       // Rotating cosmic halo ring behind ship
       targetCtx.save();
-      targetCtx.rotate(timeSec * 1.4);
-      targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-      targetCtx.lineWidth = Math.max(2, radius * 0.085);
+      targetCtx.rotate(timeSec * (isTransformed ? 2.8 : 1.4));
+      targetCtx.strokeStyle = isTransformed ? 'rgba(255, 209, 102, 0.9)' : 'rgba(56, 189, 248, 0.75)';
+      targetCtx.lineWidth = Math.max(2, radius * 0.095);
       targetCtx.setLineDash([radius * 0.42, radius * 0.25]);
       targetCtx.beginPath();
-      targetCtx.arc(0, 0, radius * 1.38, 0, Math.PI * 2);
+      targetCtx.arc(0, 0, radius * (isTransformed ? 1.65 : 1.38), 0, Math.PI * 2);
       targetCtx.stroke();
+      if (isTransformed) {
+        targetCtx.rotate(-timeSec * 4.5);
+        targetCtx.strokeStyle = 'rgba(168, 85, 247, 0.85)';
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, radius * 1.32, 0, Math.PI * 2);
+        targetCtx.stroke();
+      }
       targetCtx.setLineDash([]);
       targetCtx.restore();
 
       // Outer golden-cyan prismatic wings
       targetCtx.fillStyle = wingTopColor;
       targetCtx.beginPath();
-      targetCtx.moveTo(radius * 1.68, 0);
-      targetCtx.lineTo(-radius * 0.1, -wingSpan * 1.05 * topScale);
+      targetCtx.moveTo(radius * 1.74, 0);
+      targetCtx.lineTo(-radius * 0.1, -wingSpan * 1.08 * topScale);
       targetCtx.lineTo(-radius * 1.02, -wingSpan * 0.78 * topScale);
       targetCtx.lineTo(-radius * 0.62, 0);
       targetCtx.closePath();
@@ -643,36 +710,40 @@
 
       targetCtx.fillStyle = wingBotColor;
       targetCtx.beginPath();
-      targetCtx.moveTo(radius * 1.68, 0);
-      targetCtx.lineTo(-radius * 0.1, wingSpan * 1.05 * botScale);
+      targetCtx.moveTo(radius * 1.74, 0);
+      targetCtx.lineTo(-radius * 0.1, wingSpan * 1.08 * botScale);
       targetCtx.lineTo(-radius * 1.02, wingSpan * 0.78 * botScale);
       targetCtx.lineTo(-radius * 0.62, 0);
       targetCtx.closePath();
       targetCtx.fill();
       targetCtx.stroke();
 
-      // Floating detached energy wing-blades hovering outside wings
-      targetCtx.fillStyle = '#38bdf8';
+      // Floating detached energy wing-blades hovering outside wings (6 blades in God-Form!)
+      targetCtx.fillStyle = isTransformed ? '#ffd166' : '#38bdf8';
       targetCtx.strokeStyle = '#ffffff';
       targetCtx.lineWidth = Math.max(1.2, radius * 0.05);
-      [-1, 1].forEach((side) => {
-        const yS = (side < 0 ? topScale : botScale) * side;
-        targetCtx.beginPath();
-        targetCtx.moveTo(radius * 0.55, (wingSpan * 1.08 + bladeHover) * yS);
-        targetCtx.lineTo(-radius * 0.35, (wingSpan * 1.32 + bladeHover) * yS);
-        targetCtx.lineTo(-radius * 0.85, (wingSpan * 0.98 + bladeHover) * yS);
-        targetCtx.closePath();
-        targetCtx.fill();
-        targetCtx.stroke();
-      });
+      for (let b = 0; b < bladeCopies; b++) {
+        const shiftX = -b * radius * 0.36;
+        const shiftY = b * radius * 0.22;
+        [-1, 1].forEach((side) => {
+          const yS = (side < 0 ? topScale : botScale) * side;
+          targetCtx.beginPath();
+          targetCtx.moveTo(radius * 0.55 + shiftX, (wingSpan * 1.08 + bladeHover + shiftY) * yS);
+          targetCtx.lineTo(-radius * 0.35 + shiftX, (wingSpan * 1.32 + bladeHover + shiftY) * yS);
+          targetCtx.lineTo(-radius * 0.85 + shiftX, (wingSpan * 0.98 + bladeHover + shiftY) * yS);
+          targetCtx.closePath();
+          targetCtx.fill();
+          targetCtx.stroke();
+        });
+      }
 
       // Glowing star-diamond crest at dorsal spine
-      targetCtx.fillStyle = '#ffffff';
+      targetCtx.fillStyle = isTransformed ? '#ffd166' : '#ffffff';
       targetCtx.beginPath();
       targetCtx.moveTo(-radius * 0.08, 0);
-      targetCtx.lineTo(-radius * 0.32, -radius * 0.24 * topScale);
+      targetCtx.lineTo(-radius * 0.32, -radius * 0.26 * topScale);
       targetCtx.lineTo(-radius * 0.56, 0);
-      targetCtx.lineTo(-radius * 0.32, radius * 0.24 * botScale);
+      targetCtx.lineTo(-radius * 0.32, radius * 0.26 * botScale);
       targetCtx.closePath();
       targetCtx.fill();
     } else {
@@ -814,14 +885,26 @@
   const btnGadgetDrones = document.getElementById('btn-gadget-drones');
   const btnGadgetMissiles = document.getElementById('btn-gadget-missiles');
   const btnGadgetNova = document.getElementById('btn-gadget-nova');
+  const btnGadgetThunder = document.getElementById('btn-gadget-thunder');
+  const btnGadgetBlade = document.getElementById('btn-gadget-blade');
+  const btnGadgetNanoShield = document.getElementById('btn-gadget-nanoshield');
+  const btnGadgetKame = document.getElementById('btn-gadget-kame');
   const stockEmp = document.getElementById('stock-emp');
   const stockDrones = document.getElementById('stock-drones');
   const stockMissiles = document.getElementById('stock-missiles');
   const stockNova = document.getElementById('stock-nova');
+  const stockThunder = document.getElementById('stock-thunder');
+  const stockBlade = document.getElementById('stock-blade');
+  const stockNanoShield = document.getElementById('stock-nanoshield');
+  const stockKame = document.getElementById('stock-kame');
   const cdEmp = document.getElementById('cd-emp');
   const cdDrones = document.getElementById('cd-drones');
   const cdMissiles = document.getElementById('cd-missiles');
   const cdNova = document.getElementById('cd-nova');
+  const cdThunder = document.getElementById('cd-thunder');
+  const cdBlade = document.getElementById('cd-blade');
+  const cdNanoShield = document.getElementById('cd-nanoshield');
+  const cdKame = document.getElementById('cd-kame');
 
   // Engine State
   let save = loadSave();
@@ -944,6 +1027,10 @@
     const dronesLv = save.upgrades.gadgetDrones || 0;
     const missilesLv = save.upgrades.gadgetMissiles || 0;
     const beamsLv = save.upgrades.gadgetBeams || 0;
+    const thunderLv = save.upgrades.gadgetThunder || 0;
+    const bladeLv = save.upgrades.gadgetDeathblade || 0;
+    const nanoShieldLv = save.upgrades.gadgetNanoshield || 0;
+    const kameLv = save.upgrades.gadgetKamehameha || 0;
 
     const hasAegis = hasDiamondGear('aegis');
     const hasHarvester = hasDiamondGear('harvester');
@@ -1022,6 +1109,10 @@
         dronesLv,
         missilesLv,
         beamsLv,
+        thunderLv,
+        bladeLv,
+        nanoShieldLv,
+        kameLv,
         empCooldown: 0,
         empMaxCooldown: Math.max(4.5, (11 - empLv * 1.3) * cdMult),
         dronesCooldown: 0,
@@ -1032,8 +1123,33 @@
         missilesMaxCooldown: Math.max(4.5, (12 - missilesLv * 1.4) * cdMult),
         beamsCooldown: 0,
         beamsMaxCooldown: Math.max(6, (14 - beamsLv * 1.5) * cdMult),
+        thunderCooldown: 0,
+        thunderMaxCooldown: Math.max(4.5, (10 - thunderLv * 1.2) * cdMult),
+        bladeCooldown: 0,
+        bladeMaxCooldown: Math.max(6, (15 - bladeLv * 1.4) * cdMult),
+        bladeTimer: 0,
+        nanoShieldCooldown: 0,
+        nanoShieldMaxCooldown: Math.max(6, (15 - nanoShieldLv * 1.4) * cdMult),
+        nanoShieldTimer: 0,
+        kameCooldown: 0,
+        kameMaxCooldown: Math.max(8, (18 - kameLv * 1.5) * cdMult),
+        kameChargeTimer: 0,
+        kameBeamTimer: 0,
+        kameTickTimer: 0,
+        kameFromTransform: false,
         novaBeamTimer: 0,
         novaTickTimer: 0,
+        transformTimer: 0,
+        transformUsed: false,
+        baseSkillsSnapshot: {
+          weaponsLv,
+          thrustersLv,
+          critLv,
+          wingmanLv,
+          baseSpeed: 360 * (1 + thrustersLv * 0.1) * (ship.speedMult || 1),
+          fireInterval: Math.max(0.12, (0.34 - weaponsLv * 0.036) / (ship.fireMult || 1)),
+          dashMaxCooldown: Math.max(0.55, 1.55 * Math.pow(0.87, thrustersLv))
+        },
         invulnTimer: 1.0,
         shield: hullLv >= 2 || hasAegis || ship.id === 'titan',
         shieldRegenTime: hasAegis ? 8.4 : 14,
@@ -1064,6 +1180,7 @@
       powerups: [],
       particles: [],
       slashLines: [],
+      lightningBolts: [],
       popups: [],
       shockwaves: [],
       memePop: null
@@ -1080,19 +1197,29 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  function addRunMoney(rawAmount) {
+    if (!run || rawAmount <= 0) return 0;
+    const isGodForm = Boolean(run.player && run.player.transformTimer > 0);
+    const actual = isGodForm ? Math.round(rawAmount * 0.1) : rawAmount;
+    if (actual > 0) {
+      save.money += actual;
+      run.moneyEarned += actual;
+      writeSave(save);
+    }
+    return actual;
+  }
+
   function advanceMission(type, amount = 1) {
     if (!run || !run.mission) return;
     if (run.mission.type !== type) return;
     run.mission.progress += amount;
     if (run.mission.progress >= run.mission.target) {
-      const reward = run.mission.reward;
+      const reward = addRunMoney(run.mission.reward);
       run.missionsCompleted += 1;
       const diamondBonus = run.missionsCompleted % 2 === 0 ? 1 : 0;
-      save.money += reward;
       save.diamonds += diamondBonus;
-      run.moneyEarned += reward;
       run.diamondsEarned += diamondBonus;
-      run.score += reward * 8;
+      run.score += run.mission.reward * 8;
       writeSave(save);
       window.SoundFX.playMissionComplete();
       const dTxt = diamondBonus > 0 ? ` +${diamondBonus}💎` : '';
@@ -1117,12 +1244,10 @@
     dangerVignette.classList.add('hidden');
     dangerZoneBadge.classList.add('hidden');
 
-    const bonusMoney = 75 + run.wave * 12;
+    const bonusMoney = addRunMoney(75 + run.wave * 12);
     const bonusDiamonds = 3;
     const bonusScore = 1500 + run.wave * 250;
-    save.money += bonusMoney;
     save.diamonds += bonusDiamonds;
-    run.moneyEarned += bonusMoney;
     run.diamondsEarned += bonusDiamonds;
     run.score += bonusScore;
     writeSave(save);
@@ -1540,6 +1665,10 @@
     gadgetBar.classList.remove('hidden');
     btnGadgetDrones.classList.remove('hidden');
     btnGadgetNova.classList.remove('hidden');
+    btnGadgetThunder.classList.remove('hidden');
+    btnGadgetBlade.classList.remove('hidden');
+    btnGadgetNanoShield.classList.remove('hidden');
+    btnGadgetKame.classList.remove('hidden');
     dangerVignette.classList.add('hidden');
     dangerZoneBadge.classList.add('hidden');
     memeToast.classList.add('hidden');
@@ -1558,12 +1687,21 @@
     shakeTime = Math.max(shakeTime, duration);
   }
 
+  function normalizeAngle(a) {
+    if (!Number.isFinite(a)) return 0;
+    return Math.atan2(Math.sin(a), Math.cos(a));
+  }
+
   function addPopup(x, y, text, color = '#00f5d4', size = 16) {
+    if (run.popups.length >= 40) run.popups.shift();
     run.popups.push({ x, y, text, color, size, life: 0.75, maxLife: 0.75 });
   }
 
   function spawnParticles(x, y, color, count = 14, speed = 220) {
-    for (let i = 0; i < count; i++) {
+    const room = 260 - run.particles.length;
+    if (room <= 0) return;
+    const n = Math.min(count, room);
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = rand(speed * 0.35, speed);
       run.particles.push({
@@ -1580,6 +1718,7 @@
   }
 
   function spawnShockwave(x, y, color, maxRadius = 180) {
+    if (run.shockwaves.length >= 20) run.shockwaves.shift();
     run.shockwaves.push({
       x,
       y,
@@ -1593,6 +1732,12 @@
 
   function spawnCoins(x, y, count, moneyPerCoin = 5) {
     for (let i = 0; i < count; i++) {
+      if (run.coins.length >= 140) {
+        const target = run.coins[i % run.coins.length];
+        target.money += moneyPerCoin;
+        target.scoreVal += 25;
+        continue;
+      }
       const a = Math.random() * Math.PI * 2;
       const s = rand(45, 135);
       run.coins.push({
@@ -2529,6 +2674,90 @@
         '................',
         '................'
       ]
+    },
+    thunder: {
+      palette: { k: '#050816', y: '#ffd166', w: '#ffffff', c: '#38bdf8', b: '#0284c7' },
+      grid: [
+        '........ccccc...',
+        '.......ccyywwc..',
+        '......ccyyywwc..',
+        '.....ccyyywwc...',
+        '....ccyyywwc....',
+        '...ccyyyywwwwwc.',
+        '...cyyyyywwwwwc.',
+        '...cccccyyywwc..',
+        '.......cyywwc...',
+        '......cyywwc....',
+        '.....cyywwc.....',
+        '....cyywwc......',
+        '...cywwc........',
+        '..cywc..........',
+        '..cc............',
+        '................'
+      ]
+    },
+    deathblade: {
+      palette: { k: '#050816', r: '#ff2e63', w: '#ffffff', s: '#cbd5e1', d: '#475569', c: '#00f5d4' },
+      grid: [
+        '....cccccc......',
+        '..ccwwwwwwcc....',
+        '.cwwsssssswwc...',
+        '.cwssdddddsswc..',
+        'cwsdrrrrrrrdswc.',
+        'cwsk..kkkk..krc.',
+        'cwsk..kwwk....c.',
+        '.cwk..krrk......',
+        '......krrk......',
+        '......krrk..cwk.',
+        '.c....kwwk..ksc.',
+        '.crk..kkkk..ksc.',
+        '.cwsdrrrrrrrdsc.',
+        '..cwssdddddsswc.',
+        '...ccwwwwwwsswc.',
+        '......cccccc....'
+      ]
+    },
+    nanoshield: {
+      palette: { k: '#050816', g: '#4ade80', c: '#00f5d4', w: '#ffffff', b: '#065f46' },
+      grid: [
+        '......cccc......',
+        '....ccwwwwcc....',
+        '...cwggggggwc...',
+        '..cwggccccggwc..',
+        '.cwgcccwwcccgwc.',
+        '.cwgckwwwwkcgwc.',
+        '.cwgcwwggwwcgwc.',
+        '.cwgcwgwwgwcgwc.',
+        '.cwgcwgwwgwcgwc.',
+        '.cwgcwwggwwcgwc.',
+        '..cwgccwwccgwc..',
+        '...cwggggggwc...',
+        '....ccgbbgcc....',
+        '.....ccbbcc.....',
+        '.......cc.......',
+        '................'
+      ]
+    },
+    kamehameha: {
+      palette: { k: '#050816', b: '#2563eb', c: '#38bdf8', w: '#ffffff', y: '#ffd166' },
+      grid: [
+        '................',
+        '....bbbb........',
+        '..bbccccbb......',
+        '.bcccwwwwcb.....',
+        'bccwwwwwwwwccccc',
+        'bcwwwwwwwwwwwwww',
+        'bcwwwwwwwwwwwwww',
+        'bcwwwwwwwwwwwwww',
+        'bcwwwwwwwwwwwwww',
+        'bccwwwwwwwwccccc',
+        '.bcccwwwwcb.....',
+        '..bbccccbb......',
+        '....bbbb........',
+        '..y..........y..',
+        '................',
+        '................'
+      ]
     }
   };
 
@@ -2556,7 +2785,11 @@
       ['icon-gadget-emp', PIXEL_GADGETS.emp],
       ['icon-gadget-drones', PIXEL_GADGETS.drones],
       ['icon-gadget-missiles', PIXEL_GADGETS.missiles],
-      ['icon-gadget-nova', PIXEL_GADGETS.beams]
+      ['icon-gadget-nova', PIXEL_GADGETS.beams],
+      ['icon-gadget-thunder', PIXEL_GADGETS.thunder],
+      ['icon-gadget-blade', PIXEL_GADGETS.deathblade],
+      ['icon-gadget-nanoshield', PIXEL_GADGETS.nanoshield],
+      ['icon-gadget-kame', PIXEL_GADGETS.kamehameha]
     ];
     for (const [id, spec] of map) {
       const el = document.getElementById(id);
@@ -2598,9 +2831,7 @@
     }
 
     if (preset.cash && run) {
-      save.money += preset.cash;
-      run.moneyEarned += preset.cash;
-      writeSave(save);
+      addRunMoney(preset.cash);
     }
     window.SoundFX.init();
     if (preset.sfx && typeof window.SoundFX[preset.sfx] === 'function') {
@@ -2652,10 +2883,8 @@
     };
     if (streakLabels[run.streakCount]) {
       const [sLabel, sCash] = streakLabels[run.streakCount];
-      save.money += sCash;
-      run.moneyEarned += sCash;
-      writeSave(save);
-      addPopup(run.player.x, run.player.y - 42, `${sLabel} +$${sCash}`, '#ff2e93', 20);
+      const gained = addRunMoney(sCash);
+      addPopup(run.player.x, run.player.y - 42, `${sLabel} +$${gained}`, '#ff2e93', 20);
     }
 
     const inDz = run.dangerZoneTimer > 0;
@@ -2793,25 +3022,54 @@
     }
   }
 
+  function consumeGadgetOrFree(key, label) {
+    const p = run.player;
+    if (p.transformTimer > 0) return { ok: true, free: true, left: '∞' };
+    if ((save.gadgetStock[key] || 0) <= 0) {
+      addPopup(p.x, p.y - 24, `OUT OF ${label}! BUY IN HANGAR`, '#ff4d6d', 15);
+      return { ok: false };
+    }
+    save.gadgetStock[key] -= 1;
+    writeSave(save);
+    return { ok: true, free: false, left: `${save.gadgetStock[key]} LEFT` };
+  }
+
+  function buildLightningTree(x1, y1, x2, y2, segs = 10, spread = 28) {
+    const main = [{ x: x1, y: y1 }];
+    const branches = [];
+    for (let i = 1; i < segs; i++) {
+      const t = i / segs;
+      const bx = x1 + (x2 - x1) * t + rand(-spread, spread);
+      const by = y1 + (y2 - y1) * t + rand(-spread, spread);
+      main.push({ x: bx, y: by });
+      if (i > 1 && i < segs - 1 && Math.random() < 0.42) {
+        const ang = Math.atan2(y2 - y1, x2 - x1) + (Math.random() < 0.5 ? 0.65 : -0.65) + rand(-0.25, 0.25);
+        const len = rand(38, 88);
+        const mx = bx + Math.cos(ang) * len * 0.5 + rand(-10, 10);
+        const my = by + Math.sin(ang) * len * 0.5 + rand(-10, 10);
+        branches.push([{ x: bx, y: by }, { x: mx, y: my }, { x: bx + Math.cos(ang) * len, y: by + Math.sin(ang) * len }]);
+      }
+    }
+    main.push({ x: x2, y: y2 });
+    return { main, branches };
+  }
+
   function activateEmpGadget() {
     if (state !== 'playing' || !run) return;
     const p = run.player;
     if (p.empCooldown > 0) return;
-    if ((save.gadgetStock.emp || 0) <= 0) {
-      addPopup(p.x, p.y - 24, 'OUT OF EMP BOMBS! BUY IN HANGAR', '#ff4d6d', 15);
-      return;
-    }
+    const res = consumeGadgetOrFree('emp', 'EMP BOMBS');
+    if (!res.ok) return;
 
-    save.gadgetStock.emp -= 1;
-    writeSave(save);
-    p.empCooldown = p.empMaxCooldown;
-    const radius = 290 + p.empLv * 48;
-    const dmg = 4 + p.empLv * 2;
+    const god = p.transformTimer > 0;
+    p.empCooldown = god ? 2.0 : p.empMaxCooldown;
+    const radius = (290 + p.empLv * 48) * (god ? 1.5 : 1);
+    const dmg = (4 + p.empLv * 2) * (god ? 2 : 1);
     spawnShockwave(p.x, p.y, '#00f5d4', radius);
     triggerShake(11, 0.25);
     gridPulse = 1;
     window.SoundFX.playExplosion();
-    addPopup(p.x, p.y - 26, `EMP SHOCKWAVE! (${save.gadgetStock.emp} LEFT)`, '#00f5d4', 18);
+    addPopup(p.x, p.y - 26, `EMP SHOCKWAVE! (${res.left})`, '#00f5d4', 18);
 
     for (let i = run.bullets.length - 1; i >= 0; i--) {
       const b = run.bullets[i];
@@ -2843,19 +3101,16 @@
     if (state !== 'playing' || !run) return;
     const p = run.player;
     if (p.dronesCooldown > 0 || p.dronesTimer > 0) return;
-    if ((save.gadgetStock.drones || 0) <= 0) {
-      addPopup(p.x, p.y - 24, 'OUT OF DRONES! BUY IN HANGAR', '#ff4d6d', 15);
-      return;
-    }
+    const res = consumeGadgetOrFree('drones', 'DRONES');
+    if (!res.ok) return;
 
-    save.gadgetStock.drones -= 1;
-    writeSave(save);
-    p.dronesTimer = 9 + p.dronesLv * 2.2;
-    p.dronesCooldown = p.dronesMaxCooldown;
+    const god = p.transformTimer > 0;
+    p.dronesTimer = (9 + p.dronesLv * 2.2) * (god ? 1.2 : 1);
+    p.dronesCooldown = god ? 2.0 : p.dronesMaxCooldown;
     p.droneFireTimer = 0.05;
     spawnShockwave(p.x, p.y, '#ffd166', 90);
     window.SoundFX.playGadget();
-    addPopup(p.x, p.y - 26, `DRONES DEPLOYED! (${save.gadgetStock.drones} LEFT)`, '#ffd166', 18);
+    addPopup(p.x, p.y - 26, `DRONES DEPLOYED! (${res.left})`, '#ffd166', 18);
     updateHUD();
   }
 
@@ -2863,16 +3118,13 @@
     if (state !== 'playing' || !run) return;
     const p = run.player;
     if (p.missilesCooldown > 0) return;
-    if ((save.gadgetStock.missiles || 0) <= 0) {
-      addPopup(p.x, p.y - 24, 'OUT OF MISSILES! BUY IN HANGAR', '#ff4d6d', 15);
-      return;
-    }
+    const res = consumeGadgetOrFree('missiles', 'MISSILES');
+    if (!res.ok) return;
 
-    save.gadgetStock.missiles -= 1;
-    writeSave(save);
-    p.missilesCooldown = p.missilesMaxCooldown;
-    const count = 6 + p.missilesLv * 2;
-    const dmg = 3 + p.missilesLv;
+    const god = p.transformTimer > 0;
+    p.missilesCooldown = god ? 2.0 : p.missilesMaxCooldown;
+    const count = 6 + p.missilesLv * 2 + (god ? 6 : 0);
+    const dmg = (3 + p.missilesLv) * (god ? 2 : 1);
     const cosA = Math.cos(p.angle);
     const sinA = Math.sin(p.angle);
     const perpX = -sinA;
@@ -2890,13 +3142,13 @@
         angle: launchA,
         speed: 650,
         dmg,
-        splashRadius: 70 + p.missilesLv * 12,
+        splashRadius: (70 + p.missilesLv * 12) * (god ? 1.4 : 1),
         life: 2.7
       });
     }
     triggerShake(5, 0.14);
     window.SoundFX.playMissile();
-    addPopup(p.x, p.y - 26, `FRONT SALVO x${count}! (${save.gadgetStock.missiles} LEFT)`, '#ff7b00', 18);
+    addPopup(p.x, p.y - 26, `FRONT SALVO x${count}! (${res.left})`, '#ff7b00', 18);
     updateHUD();
   }
 
@@ -2904,27 +3156,168 @@
     if (state !== 'playing' || !run) return;
     const p = run.player;
     if (p.beamsCooldown > 0 || p.novaBeamTimer > 0) return;
-    if ((save.gadgetStock.beams || 0) <= 0) {
-      addPopup(p.x, p.y - 24, 'OUT OF BEAM CORES! BUY IN HANGAR', '#ff4d6d', 15);
-      return;
-    }
+    const res = consumeGadgetOrFree('beams', 'BEAM CORES');
+    if (!res.ok) return;
 
-    save.gadgetStock.beams -= 1;
-    writeSave(save);
-    p.beamsCooldown = p.beamsMaxCooldown;
-    p.novaBeamTimer = 2.4 + p.beamsLv * 0.45;
+    const god = p.transformTimer > 0;
+    p.beamsCooldown = god ? 2.0 : p.beamsMaxCooldown;
+    p.novaBeamTimer = 2.4 + p.beamsLv * 0.45 + (god ? 1.0 : 0);
     p.novaTickTimer = 0;
     p.invulnTimer = Math.max(p.invulnTimer, p.novaBeamTimer);
     triggerShake(10, 0.3);
     spawnShockwave(p.x, p.y, '#ffd166', 200);
     window.SoundFX.playNovaBeam();
-    addPopup(p.x, p.y - 30, `🔥 NOVA BEAM! (${save.gadgetStock.beams} LEFT)`, '#ffd166', 20);
+    addPopup(p.x, p.y - 30, `🔥 NOVA BEAM! (${res.left})`, '#ffd166', 20);
     updateHUD();
+  }
+
+  function activateThunderAttack() {
+    if (state !== 'playing' || !run) return;
+    const p = run.player;
+    if (p.thunderCooldown > 0) return;
+    const res = consumeGadgetOrFree('thunder', 'THUNDER BOLTS');
+    if (!res.ok) return;
+
+    const god = p.transformTimer > 0;
+    p.thunderCooldown = god ? 2.0 : p.thunderMaxCooldown;
+    const maxTargets = 5 + p.thunderLv * 2 + (god ? 5 : 0);
+    const dmg = (4 + p.thunderLv * 2) * (god ? 2 : 1);
+    const rangeSq = (god ? 820 : 620) ** 2;
+
+    const candidates = run.enemies
+      .map((e, idx) => ({ e, idx, d2: distSq(p.x, p.y, e.x, e.y) }))
+      .filter((item) => item.d2 <= rangeSq)
+      .sort((a, b) => a.d2 - b.d2)
+      .slice(0, maxTargets);
+
+    let prevX = p.x;
+    let prevY = p.y;
+    for (const item of candidates) {
+      const tx = item.e.x;
+      const ty = item.e.y;
+      const tree = buildLightningTree(prevX, prevY, tx, ty, 10, 26);
+      run.lightningBolts.push({ main: tree.main, branches: tree.branches, life: 0.52, maxLife: 0.52, gold: god });
+      spawnParticles(tx, ty, god ? '#ffd166' : '#38bdf8', 14, 280);
+      prevX = tx;
+      prevY = ty;
+    }
+    if (candidates.length === 0) {
+      for (let k = 0; k < (god ? 6 : 4); k++) {
+        const ang = (Math.PI * 2 * k) / (god ? 6 : 4) + rand(-0.25, 0.25);
+        const ex = p.x + Math.cos(ang) * (god ? 400 : 300);
+        const ey = p.y + Math.sin(ang) * (god ? 400 : 300);
+        const tree = buildLightningTree(p.x, p.y, ex, ey, 11, 28);
+        run.lightningBolts.push({ main: tree.main, branches: tree.branches, life: 0.48, maxLife: 0.48, gold: god });
+      }
+    }
+
+    const hitTargets = candidates.map((c) => c.e);
+    for (let j = run.enemies.length - 1; j >= 0; j--) {
+      if (hitTargets.includes(run.enemies[j])) {
+        damageEnemy(run.enemies[j], j, dmg, false);
+      }
+    }
+
+    triggerShake(god ? 13 : 9, 0.26);
+    gridPulse = 1;
+    window.SoundFX.playThunder();
+    addPopup(p.x, p.y - 28, `⚡ REAL THUNDER STORM! (${res.left})`, god ? '#ffd166' : '#38bdf8', 19);
+    updateHUD();
+  }
+
+  function activateDeathBlade() {
+    if (state !== 'playing' || !run) return;
+    const p = run.player;
+    if (p.bladeCooldown > 0 || p.bladeTimer > 0) return;
+    const res = consumeGadgetOrFree('deathblade', 'DEATH BLADES');
+    if (!res.ok) return;
+
+    const god = p.transformTimer > 0;
+    p.bladeCooldown = god ? 2.0 : p.bladeMaxCooldown;
+    p.bladeTimer = 5.5 + p.bladeLv * 1.1 + (god ? 2.5 : 0);
+    spawnShockwave(p.x, p.y, '#ffd166', god ? 235 : 170 + p.bladeLv * 16);
+    window.SoundFX.playDeathBlade();
+    addPopup(p.x, p.y - 28, `⚔️ GOLDEN DEATH BLADES! (${res.left})`, '#ffd166', 19);
+    updateHUD();
+  }
+
+  function activateNanoShield() {
+    if (state !== 'playing' || !run) return;
+    const p = run.player;
+    if (p.nanoShieldCooldown > 0 || p.nanoShieldTimer > 0) return;
+    const res = consumeGadgetOrFree('nanoshield', 'NANO SHIELDS');
+    if (!res.ok) return;
+
+    const god = p.transformTimer > 0;
+    p.nanoShieldCooldown = god ? 2.0 : p.nanoShieldMaxCooldown;
+    p.nanoShieldTimer = 4.8 + p.nanoShieldLv * 0.9 + (god ? 2.2 : 0);
+    spawnShockwave(p.x, p.y, '#4ade80', god ? 150 : 120);
+    window.SoundFX.playNanoShield();
+    addPopup(p.x, p.y - 28, `🛡️ MEGA NANO SHIELD! (${res.left})`, '#4ade80', 18);
+    updateHUD();
+  }
+
+  function activateKamehameha() {
+    if (state !== 'playing' || !run) return;
+    const p = run.player;
+    if (p.kameCooldown > 0 || p.kameChargeTimer > 0 || p.kameBeamTimer > 0) return;
+    const res = consumeGadgetOrFree('kamehameha', 'KI CORES');
+    if (!res.ok) return;
+
+    const god = p.transformTimer > 0;
+    p.kameCooldown = god ? 2.0 : p.kameMaxCooldown;
+    p.kameFromTransform = god;
+    p.kameChargeTimer = god ? 1.05 : 0.85;
+    p.invulnTimer = Math.max(p.invulnTimer, p.kameChargeTimer + 0.15);
+    window.SoundFX.playKamehamehaCharge();
+    addPopup(
+      p.x,
+      p.y - 34,
+      god ? '🕳️ BLACK-HOLE SINGULARITY FORMING...' : '🔵 KA... ME... HA... ME...',
+      god ? '#a855f7' : '#38bdf8',
+      20
+    );
+    updateHUD();
+  }
+
+  function activateCriticalGodForm(p) {
+    p.transformUsed = true;
+    p.transformTimer = 10.0;
+    p.weaponsLv = 5;
+    p.thrustersLv = 5;
+    p.critLv = 5;
+    p.wingmanLv = 5;
+    p.baseSpeed = p.baseSkillsSnapshot.baseSpeed * 1.28;
+    p.fireInterval = 0.095;
+    p.dashMaxCooldown = 0.48;
+    p.empCooldown = 0;
+    p.dronesCooldown = 0;
+    p.missilesCooldown = 0;
+    p.beamsCooldown = 0;
+    p.thunderCooldown = 0;
+    p.bladeCooldown = 0;
+    p.nanoShieldCooldown = 0;
+    p.kameCooldown = 0;
+    p.invulnTimer = Math.max(p.invulnTimer, 1.6);
+
+    triggerShake(14, 0.45);
+    spawnShockwave(p.x, p.y, '#ffd166', 320);
+    spawnShockwave(p.x, p.y, '#a855f7', 220);
+    spawnParticles(p.x, p.y, '#ffd166', 32, 340);
+    window.SoundFX.playKamehamehaCharge();
+    showWaveBanner('⚡ CRITICAL GOD-FORM AWAKENED (10s)!', 'MAX SKILLS • UNLIMITED GADGETS (2s CD) • ONLY 10% EARNING IN THIS FORM!', true);
+    addPopup(p.x, p.y - 42, '👑 GOD-FORM 10s! (10% EARNING)', '#ffd166', 20);
   }
 
   function handlePlayerHit() {
     if (state !== 'playing' || !run) return;
     const p = run.player;
+    if (p.nanoShieldTimer > 0) {
+      spawnShockwave(p.x, p.y, '#4ade80', 85);
+      spawnParticles(p.x, p.y, '#00f5d4', 10, 180);
+      addPopup(p.x, p.y - 24, '🛡️ NANO BLOCKED!', '#4ade80', 15);
+      return;
+    }
     if (p.invulnTimer > 0 || p.dashTimer > 0 || p.overdriveTimer > 0) return;
 
     if (p.shield) {
@@ -2942,6 +3335,11 @@
     triggerShake(10, 0.22);
     spawnParticles(p.x, p.y, '#ff4d6d', 20, 260);
     window.SoundFX.playShieldBreak();
+
+    // Critical Moment (1 HP): Transform into 10s Advanced God-Form!
+    if (p.hp === 1 && !p.transformUsed) {
+      activateCriticalGodForm(p);
+    }
 
     // Diamond Gear: Chrono Overcharger auto Slow-Mo on critical 1 HP
     if (p.hp === 1 && p.hasChrono && !p.chronoSaveUsed) {
@@ -2984,6 +3382,10 @@
     gadgetBar.classList.add('hidden');
     btnGadgetDrones.classList.remove('hidden');
     btnGadgetNova.classList.remove('hidden');
+    btnGadgetThunder.classList.remove('hidden');
+    btnGadgetBlade.classList.remove('hidden');
+    btnGadgetNanoShield.classList.remove('hidden');
+    btnGadgetKame.classList.remove('hidden');
     dangerVignette.classList.add('hidden');
     dangerZoneBadge.classList.add('hidden');
     missionPill.classList.add('hidden');
@@ -3047,6 +3449,10 @@
     gadgetBar.classList.remove('hidden');
     btnGadgetDrones.classList.remove('hidden');
     btnGadgetNova.classList.remove('hidden');
+    btnGadgetThunder.classList.remove('hidden');
+    btnGadgetBlade.classList.remove('hidden');
+    btnGadgetNanoShield.classList.remove('hidden');
+    btnGadgetKame.classList.remove('hidden');
     if (run.dangerZoneTimer > 0) {
       dangerVignette.classList.remove('hidden');
       dangerZoneBadge.classList.remove('hidden');
@@ -3125,6 +3531,12 @@
       chip.textContent = `OVERDRIVE ${Math.ceil(p.overdriveTimer)}s`;
       hudPowerups.appendChild(chip);
     }
+    if (p.transformTimer > 0) {
+      const chip = document.createElement('span');
+      chip.className = 'pu-chip rainbow';
+      chip.textContent = `👑 GOD-FORM ${Math.ceil(p.transformTimer)}s • 10% LOOT`;
+      hudPowerups.appendChild(chip);
+    }
     if (p.chronoTimer > 0) {
       const chip = document.createElement('span');
       chip.className = 'pu-chip';
@@ -3132,9 +3544,10 @@
       hudPowerups.appendChild(chip);
     }
 
+    const godMode = p.transformTimer > 0;
     const syncLimitedBtn = (btn, cdEl, stockEl, stockVal, cd, isActive) => {
-      const hasStock = stockVal > 0;
-      stockEl.textContent = String(stockVal);
+      const hasStock = stockVal > 0 || godMode;
+      stockEl.textContent = godMode ? '∞' : String(stockVal);
       btn.classList.toggle('empty', !hasStock && !isActive);
       btn.classList.toggle('active-gadget', Boolean(isActive));
       if (isActive) {
@@ -3157,6 +3570,10 @@
     syncLimitedBtn(btnGadgetDrones, cdDrones, stockDrones, save.gadgetStock.drones || 0, p.dronesCooldown, p.dronesTimer > 0);
     syncLimitedBtn(btnGadgetMissiles, cdMissiles, stockMissiles, save.gadgetStock.missiles || 0, p.missilesCooldown, false);
     syncLimitedBtn(btnGadgetNova, cdNova, stockNova, save.gadgetStock.beams || 0, p.beamsCooldown, p.novaBeamTimer > 0);
+    syncLimitedBtn(btnGadgetThunder, cdThunder, stockThunder, save.gadgetStock.thunder || 0, p.thunderCooldown, false);
+    syncLimitedBtn(btnGadgetBlade, cdBlade, stockBlade, save.gadgetStock.deathblade || 0, p.bladeCooldown, p.bladeTimer > 0);
+    syncLimitedBtn(btnGadgetNanoShield, cdNanoShield, stockNanoShield, save.gadgetStock.nanoshield || 0, p.nanoShieldCooldown, p.nanoShieldTimer > 0);
+    syncLimitedBtn(btnGadgetKame, cdKame, stockKame, save.gadgetStock.kamehameha || 0, p.kameCooldown, p.kameChargeTimer > 0 || p.kameBeamTimer > 0);
   }
 
   function resolveControlInput(shipX = 0, shipY = 0, useWorldTarget = false) {
@@ -3293,7 +3710,133 @@
     if (p.dronesTimer > 0) p.dronesTimer = Math.max(0, p.dronesTimer - dt);
     if (p.missilesCooldown > 0) p.missilesCooldown = Math.max(0, p.missilesCooldown - dt);
     if (p.beamsCooldown > 0) p.beamsCooldown = Math.max(0, p.beamsCooldown - dt);
+    if (p.thunderCooldown > 0) p.thunderCooldown = Math.max(0, p.thunderCooldown - dt);
+    if (p.bladeCooldown > 0) p.bladeCooldown = Math.max(0, p.bladeCooldown - dt);
+    if (p.bladeTimer > 0) p.bladeTimer = Math.max(0, p.bladeTimer - dt);
+    if (p.nanoShieldCooldown > 0) p.nanoShieldCooldown = Math.max(0, p.nanoShieldCooldown - dt);
+    if (p.nanoShieldTimer > 0) p.nanoShieldTimer = Math.max(0, p.nanoShieldTimer - dt);
+    if (p.kameCooldown > 0) p.kameCooldown = Math.max(0, p.kameCooldown - dt);
     if (p.novaBeamTimer > 0) p.novaBeamTimer = Math.max(0, p.novaBeamTimer - dt);
+
+    if (p.transformTimer > 0) {
+      p.transformTimer -= dt;
+      if (p.transformTimer <= 0) {
+        p.transformTimer = 0;
+        const snap = p.baseSkillsSnapshot;
+        if (snap) {
+          p.weaponsLv = snap.weaponsLv;
+          p.thrustersLv = snap.thrustersLv;
+          p.critLv = snap.critLv;
+          p.wingmanLv = snap.wingmanLv;
+          p.baseSpeed = snap.baseSpeed;
+          p.fireInterval = snap.fireInterval;
+          p.dashMaxCooldown = snap.dashMaxCooldown;
+        }
+        addPopup(p.x, p.y - 30, 'GOD-FORM ENDED • NORMAL LOOT', '#a855f7', 16);
+      }
+    }
+
+    // Goku / Black-Hole Kamehameha Phase 1 -> Phase 2 HAAA!! Transition
+    if (p.kameChargeTimer > 0) {
+      p.kameChargeTimer -= dt;
+      if (p.kameChargeTimer <= 0) {
+        p.kameChargeTimer = 0;
+        p.kameBeamTimer = (p.kameFromTransform ? 2.9 : 2.6) + p.kameLv * 0.45;
+        p.kameTickTimer = 0;
+        p.invulnTimer = Math.max(p.invulnTimer, p.kameBeamTimer);
+        triggerShake(p.kameFromTransform ? 20 : 16, 0.5);
+        spawnShockwave(p.x, p.y, p.kameFromTransform ? '#a855f7' : '#38bdf8', p.kameFromTransform ? 340 : 260);
+        window.SoundFX.playKamehamehaBlast();
+        addPopup(p.x, p.y - 36, p.kameFromTransform ? '🕳️ BLACK-HOLE VOID BEAM!!' : '💥 HAAAAAAAA!!', p.kameFromTransform ? '#ffd166' : '#ffffff', 24);
+      }
+    }
+    if (p.kameBeamTimer > 0) {
+      p.kameBeamTimer = Math.max(0, p.kameBeamTimer - dt);
+      p.kameTickTimer -= dt;
+      if (p.kameTickTimer <= 0) {
+        p.kameTickTimer = 0.08;
+        const bx1 = p.x;
+        const by1 = p.y;
+        const dirX = Math.cos(p.angle);
+        const dirY = Math.sin(p.angle);
+        const kLen = p.kameFromTransform ? 1120 : 960;
+        const kHalfW = p.kameFromTransform ? 86 : 54;
+        const onKame = (tx, ty, extraR = 0) => {
+          const rx = tx - bx1;
+          const ry = ty - by1;
+          const along = rx * dirX + ry * dirY;
+          if (along < -10 || along > kLen) return false;
+          const perp = Math.abs(rx * -dirY + ry * dirX);
+          return perp <= kHalfW + extraR;
+        };
+        for (let i = run.bullets.length - 1; i >= 0; i--) {
+          if (onKame(run.bullets[i].x, run.bullets[i].y, 12)) run.bullets.splice(i, 1);
+        }
+        for (let i = run.mines.length - 1; i >= 0; i--) {
+          if (onKame(run.mines[i].x, run.mines[i].y, run.mines[i].radius)) run.mines.splice(i, 1);
+        }
+        for (let i = run.asteroids.length - 1; i >= 0; i--) {
+          const a = run.asteroids[i];
+          if (onKame(a.x, a.y, a.radius)) {
+            a.hp -= p.kameFromTransform ? 6 : 4;
+            if (a.hp <= 0) shatterAsteroid(a, i);
+          }
+        }
+        for (let i = run.enemies.length - 1; i >= 0; i--) {
+          const e = run.enemies[i];
+          if (onKame(e.x, e.y, e.radius)) damageEnemy(e, i, (p.kameFromTransform ? 6 : 3) + p.kameLv, false);
+        }
+      }
+    }
+
+    // Active Golden Fast Wide-Area Death Blade Scythes
+    if (p.bladeTimer > 0) {
+      const god = p.transformTimer > 0;
+      const bladeRadius = (170 + p.bladeLv * 16) * (god ? 1.38 : 1);
+      const bladeSpin = god ? 10.5 : 7.8;
+      const hitRad = god ? 46 : 36;
+      const bladeCount = god ? 4 : 3;
+      for (let bIdx = 0; bIdx < bladeCount; bIdx++) {
+        const ang = totalTime * bladeSpin + (Math.PI * 2 * bIdx) / bladeCount;
+        const bx = p.x + Math.cos(ang) * bladeRadius;
+        const by = p.y + Math.sin(ang) * bladeRadius;
+        for (let j = run.bullets.length - 1; j >= 0; j--) {
+          if (distSq(bx, by, run.bullets[j].x, run.bullets[j].y) <= hitRad * hitRad) {
+            run.bullets.splice(j, 1);
+          }
+        }
+        for (let j = run.enemies.length - 1; j >= 0; j--) {
+          const e = run.enemies[j];
+          if (distSq(bx, by, e.x, e.y) <= (hitRad + e.radius) ** 2) {
+            damageEnemy(e, j, (god ? 4 : 2) + p.bladeLv, false);
+          }
+        }
+        for (let j = run.asteroids.length - 1; j >= 0; j--) {
+          const a = run.asteroids[j];
+          if (distSq(bx, by, a.x, a.y) <= (hitRad + a.radius) ** 2) {
+            a.hp -= god ? 4 : 2;
+            if (a.hp <= 0) shatterAsteroid(a, j);
+          }
+        }
+      }
+    }
+
+    // Active Bigger Protective Nano Shield: blocks bullets touching wide barrier
+    if (p.nanoShieldTimer > 0) {
+      const shieldR = p.radius + (p.transformTimer > 0 ? 54 : 36);
+      for (let j = run.bullets.length - 1; j >= 0; j--) {
+        const b = run.bullets[j];
+        if (distSq(p.x, p.y, b.x, b.y) <= (shieldR + b.radius) ** 2) {
+          spawnParticles(b.x, b.y, '#4ade80', 4, 120);
+          run.bullets.splice(j, 1);
+        }
+      }
+    }
+
+    for (let i = run.lightningBolts.length - 1; i >= 0; i--) {
+      run.lightningBolts[i].life -= dt;
+      if (run.lightningBolts[i].life <= 0) run.lightningBolts.splice(i, 1);
+    }
 
     const enemyDt = p.chronoTimer > 0 ? dt * 0.32 : dt;
 
@@ -3628,9 +4171,7 @@
     }
 
     // Compute smooth 3D banking angle from turn rate
-    let dAng = p.angle - prevAngle;
-    while (dAng > Math.PI) dAng -= Math.PI * 2;
-    while (dAng < -Math.PI) dAng += Math.PI * 2;
+    const dAng = normalizeAngle(p.angle - prevAngle);
     const targetBank = clamp(dAng * 12, -0.7, 0.7);
     p.bank += (targetBank - p.bank) * Math.min(1, dt * 10);
 
@@ -3841,9 +4382,7 @@
       let nearestD2 = 900 * 900;
       for (const e of run.enemies) {
         const desired = Math.atan2(e.y - m.y, e.x - m.x);
-        let diff = desired - m.angle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
+        const diff = normalizeAngle(desired - m.angle);
         if (Math.cos(diff) < 0.35) continue; // Strictly home forward from ship nose
         const d2 = distSq(m.x, m.y, e.x, e.y);
         if (d2 < nearestD2) {
@@ -3853,9 +4392,7 @@
       }
       if (nearest) {
         const desired = Math.atan2(nearest.y - m.y, nearest.x - m.x);
-        let diff = desired - m.angle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
+        const diff = normalizeAngle(desired - m.angle);
         m.angle += clamp(diff, -5.5 * dt, 5.5 * dt);
       }
 
@@ -4226,11 +4763,9 @@
 
       if (d <= p.radius + c.radius + 10) {
         run.coins.splice(i, 1);
-        const gained = Math.max(1, Math.round(c.money * p.bountyMult));
-        save.money += gained;
-        run.moneyEarned += gained;
-        writeSave(save);
-        advanceMission('money', gained);
+        const rawGained = Math.max(1, Math.round(c.money * p.bountyMult));
+        const actual = addRunMoney(rawGained);
+        advanceMission('money', actual);
         run.score += c.scoreVal * run.combo;
         run.comboTimer = Math.max(run.comboTimer, run.comboMaxTime * 0.65);
         window.SoundFX.playCoin();
@@ -4369,10 +4904,8 @@
             p.hp += 1;
             addPopup(pu.x, pu.y, '+1 HULL REPAIR!', '#4ade80', 17);
           } else {
-            save.money += 18;
-            run.moneyEarned += 18;
-            writeSave(save);
-            addPopup(pu.x, pu.y, '+$18 BONUS!', '#ffd166', 17);
+            const actual = addRunMoney(18);
+            addPopup(pu.x, pu.y, `+$${actual} BONUS!`, '#ffd166', 17);
           }
         } else if (pu.type === 'chrono') {
           p.chronoTimer = 6.5 + durExtra;
@@ -5001,14 +5534,14 @@
       ctx.ellipse(1.8, 0, c.radius * wScale, c.radius, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lit gold face
-      const coinGrad = ctx.createRadialGradient(-2 * wScale, -3, 1, 0, 0, c.radius);
-      coinGrad.addColorStop(0, '#fef08a');
-      coinGrad.addColorStop(0.55, '#fbbf24');
-      coinGrad.addColorStop(1, '#d97706');
-      ctx.fillStyle = coinGrad;
+      // Lit gold face (fast 2-layer fill, zero per-frame gradient allocation)
+      ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
       ctx.ellipse(0, 0, c.radius * wScale, c.radius, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(-1.5 * wScale, -2.2, c.radius * 0.52 * wScale, c.radius * 0.52, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (wScale > 0.45) {
@@ -5027,14 +5560,12 @@
       const r = dm.radius;
       ctx.save();
       ctx.translate(dm.x, dm.y);
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 14;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
 
-      const dGrad = ctx.createLinearGradient(-r * wScale, -r, r * wScale, r);
-      dGrad.addColorStop(0, '#e0f2fe');
-      dGrad.addColorStop(0.5, '#38bdf8');
-      dGrad.addColorStop(1, '#0284c7');
-      ctx.fillStyle = dGrad;
+      ctx.fillStyle = '#38bdf8';
       ctx.strokeStyle = '#bae6fd';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -5060,8 +5591,6 @@
       ctx.strokeStyle = col;
       ctx.fillStyle = 'rgba(10, 14, 34, 0.88)';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 14;
       ctx.beginPath();
       ctx.arc(0, 0, pu.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -5075,14 +5604,18 @@
       ctx.restore();
     }
 
-    // Player Plasma Shots
+    // Player Plasma Shots (fast soft glow + bright core, no shadowBlur)
     for (const s of run.playerShots) {
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(Math.atan2(s.vy, s.vx));
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 13, 5.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = s.color;
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.ellipse(0, 0, 9, 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -5095,8 +5628,6 @@
       ctx.translate(m.x, m.y);
       ctx.rotate(m.angle);
       ctx.fillStyle = '#ff7b00';
-      ctx.shadowColor = '#ffd166';
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.moveTo(11, 0);
       ctx.lineTo(-7, 4.5);
@@ -5116,12 +5647,15 @@
       drawAlienShip3D(e);
     }
 
-    // Enemy Bullets
+    // Enemy Bullets (fast outer glow, no shadowBlur)
     for (const b of run.bullets) {
       ctx.save();
       ctx.fillStyle = b.color;
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = 10;
+      ctx.globalAlpha = 0.26;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 1.75, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -5133,10 +5667,16 @@
       ctx.save();
       ctx.translate(sl.x, sl.y);
       ctx.rotate(sl.angle);
-      ctx.globalAlpha = sl.life / sl.maxLife;
+      const a = sl.life / sl.maxLife;
+      ctx.globalAlpha = a * 0.35;
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(-36, 0);
+      ctx.lineTo(36, 0);
+      ctx.stroke();
+      ctx.globalAlpha = a;
       ctx.strokeStyle = '#ffffff';
-      ctx.shadowColor = '#00f5d4';
-      ctx.shadowBlur = 14;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(-34, 0);
@@ -5198,12 +5738,256 @@
       ctx.restore();
     }
 
+    // Goku / Black-Hole KAMEHAMEHA Charge Sphere (Phase 1) & Mega Beam (Phase 2)
+    if (p.kameChargeTimer > 0) {
+      const dur = p.kameFromTransform ? 1.05 : 0.85;
+      const prog = clamp(1 - p.kameChargeTimer / dur, 0, 1);
+      const noseX = p.x + Math.cos(p.angle) * 30;
+      const noseY = p.y + Math.sin(p.angle) * 30;
+      ctx.save();
+      if (p.kameFromTransform) {
+        // Gradually expanding Swirling Black Hole Singularity!
+        const bhR = 5 + prog * 42;
+        const fieldGrad = ctx.createRadialGradient(noseX, noseY, bhR * 0.5, noseX, noseY, bhR * 2.5);
+        fieldGrad.addColorStop(0, 'rgba(168, 85, 247, 0.72)');
+        fieldGrad.addColorStop(0.55, 'rgba(255, 209, 102, 0.28)');
+        fieldGrad.addColorStop(1, 'rgba(5, 6, 18, 0)');
+        ctx.fillStyle = fieldGrad;
+        ctx.beginPath();
+        ctx.arc(noseX, noseY, bhR * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spinning tilted accretion rings
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([12, 7]);
+        ctx.beginPath();
+        ctx.ellipse(noseX, noseY, bhR * 1.9, bhR * 0.85, totalTime * 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.ellipse(noseX, noseY, bhR * 1.5, bhR * 0.65, -totalTime * 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Dark event horizon core
+        ctx.fillStyle = '#020108';
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(noseX, noseY, bhR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const orbR = 8 + prog * 22 + Math.sin(totalTime * 60) * 3;
+        const kiGrad = ctx.createRadialGradient(noseX, noseY, 2, noseX, noseY, orbR * 1.9);
+        kiGrad.addColorStop(0, '#ffffff');
+        kiGrad.addColorStop(0.45, '#38bdf8');
+        kiGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        ctx.fillStyle = kiGrad;
+        ctx.beginPath();
+        ctx.arc(noseX, noseY, orbR * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Inward swirling energy streaks
+      ctx.strokeStyle = p.kameFromTransform ? '#e879f9' : '#bae6fd';
+      ctx.lineWidth = 2.2;
+      for (let k = 0; k < 8; k++) {
+        const ka = totalTime * 9 + (Math.PI * 2 * k) / 8;
+        const dist = (1 - ((totalTime * 2.6 + k * 0.14) % 1)) * 90 + 12;
+        ctx.beginPath();
+        ctx.moveTo(noseX + Math.cos(ka) * dist, noseY + Math.sin(ka) * dist);
+        ctx.lineTo(noseX + Math.cos(ka) * (dist - 18), noseY + Math.sin(ka) * (dist - 18));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (p.kameBeamTimer > 0) {
+      const isBlackBeam = Boolean(p.kameFromTransform);
+      const kLen = isBlackBeam ? 1120 : 960;
+      const kW = (isBlackBeam ? 86 : 54) + Math.sin(totalTime * 65) * 10;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+
+      const kGrad = ctx.createLinearGradient(0, -kW, 0, kW);
+      if (isBlackBeam) {
+        kGrad.addColorStop(0, 'rgba(126, 34, 206, 0)');
+        kGrad.addColorStop(0.18, 'rgba(168, 85, 247, 0.88)');
+        kGrad.addColorStop(0.34, '#ffd166');
+        kGrad.addColorStop(0.5, '#03010a');
+        kGrad.addColorStop(0.66, '#ffd166');
+        kGrad.addColorStop(0.82, 'rgba(168, 85, 247, 0.88)');
+        kGrad.addColorStop(1, 'rgba(126, 34, 206, 0)');
+      } else {
+        kGrad.addColorStop(0, 'rgba(37, 99, 235, 0)');
+        kGrad.addColorStop(0.2, 'rgba(56, 189, 248, 0.78)');
+        kGrad.addColorStop(0.5, '#ffffff');
+        kGrad.addColorStop(0.8, 'rgba(56, 189, 248, 0.78)');
+        kGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+      }
+      ctx.fillStyle = kGrad;
+      ctx.shadowColor = isBlackBeam ? '#a855f7' : '#38bdf8';
+      ctx.shadowBlur = isBlackBeam ? 40 : 32;
+      ctx.fillRect(28, -kW, kLen, kW * 2);
+
+      // Muzzle Black-Hole / Ki Sphere
+      if (isBlackBeam) {
+        ctx.fillStyle = '#03010a';
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(28, 0, kW * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pitch-black void inner beam core
+        ctx.fillStyle = '#03010a';
+        ctx.fillRect(28, -kW * 0.36, kLen, kW * 0.72);
+      } else {
+        const headGrad = ctx.createRadialGradient(24, 0, 6, 24, 0, kW * 1.15);
+        headGrad.addColorStop(0, '#ffffff');
+        headGrad.addColorStop(0.5, '#38bdf8');
+        headGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.arc(24, 0, kW * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(24, -18, kLen, 36);
+      }
+
+      // Traveling shockwave rings along the beam
+      ctx.strokeStyle = isBlackBeam ? '#ffd166' : 'rgba(224, 242, 254, 0.85)';
+      ctx.lineWidth = isBlackBeam ? 3.5 : 3;
+      for (let rIdx = 0; rIdx < 6; rIdx++) {
+        const rx = 45 + ((totalTime * 1050 + rIdx * 180) % (kLen - 60));
+        ctx.beginPath();
+        ctx.ellipse(rx, 0, 16, kW * 0.94, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Real-World Animated Multi-Branch Thunder Lightning
+    for (const bolt of run.lightningBolts) {
+      const alpha = clamp(bolt.life / bolt.maxLife, 0, 1);
+      const flicker = 0.65 + Math.abs(Math.sin(totalTime * 85)) * 0.35;
+      ctx.save();
+      ctx.globalAlpha = alpha * flicker;
+      const outerCol = bolt.gold ? '#ffd166' : '#38bdf8';
+      ctx.strokeStyle = outerCol;
+      ctx.shadowColor = outerCol;
+      ctx.shadowBlur = 24;
+      ctx.lineWidth = 6.5;
+
+      const traceJittered = (pts, jAmt) => {
+        ctx.beginPath();
+        pts.forEach((pt, idx) => {
+          const jx = idx === 0 || idx === pts.length - 1 ? 0 : Math.sin(totalTime * 120 + idx * 7) * jAmt;
+          const jy = idx === 0 || idx === pts.length - 1 ? 0 : Math.cos(totalTime * 110 + idx * 5) * jAmt;
+          if (idx === 0) ctx.moveTo(pt.x + jx, pt.y + jy);
+          else ctx.lineTo(pt.x + jx, pt.y + jy);
+        });
+        ctx.stroke();
+      };
+
+      traceJittered(bolt.main, 5);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      traceJittered(bolt.main, 5);
+
+      // Side lightning forks
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = outerCol;
+      for (const br of bolt.branches) {
+        traceJittered(br, 3.5);
+      }
+      ctx.restore();
+    }
+
+    // Wide-Area Fast Golden Death Scythes
+    if (p.bladeTimer > 0) {
+      const god = p.transformTimer > 0;
+      const bladeRadius = (170 + p.bladeLv * 16) * (god ? 1.38 : 1);
+      const bladeSpin = god ? 10.5 : 7.8;
+      const bladeCount = god ? 4 : 3;
+      const bladeScale = god ? 1.45 : 1.22;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.48)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([16, 9]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, bladeRadius, totalTime * 4, totalTime * 4 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let bIdx = 0; bIdx < bladeCount; bIdx++) {
+        const ang = totalTime * bladeSpin + (Math.PI * 2 * bIdx) / bladeCount;
+        const bx = p.x + Math.cos(ang) * bladeRadius;
+        const by = p.y + Math.sin(ang) * bladeRadius;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang + totalTime * 14);
+        ctx.scale(bladeScale, bladeScale);
+        ctx.fillStyle = '#ffd166';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = '#ffd166';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(0, -28);
+        ctx.quadraticCurveTo(32, -12, 22, 26);
+        ctx.quadraticCurveTo(7, -3, -18, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // Bigger Double-Ring Hexagonal Nano Energy Shield Barrier
+    if (p.nanoShieldTimer > 0) {
+      const nr = p.radius + (p.transformTimer > 0 ? 54 : 36);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.14)';
+      ctx.beginPath();
+      ctx.arc(0, 0, nr, 0, Math.PI * 2);
+      ctx.fill();
+
+      [1, -1].forEach((dir, idx) => {
+        ctx.save();
+        ctx.rotate(totalTime * 2.0 * dir);
+        ctx.strokeStyle = idx === 0 ? '#4ade80' : '#00f5d4';
+        ctx.lineWidth = idx === 0 ? 3.2 : 2.2;
+        ctx.shadowColor = '#4ade80';
+        ctx.shadowBlur = 20;
+        ctx.beginPath();
+        const rHex = idx === 0 ? nr : nr * 0.86;
+        for (let h = 0; h < 6; h++) {
+          const ha = (Math.PI * 2 * h) / 6;
+          if (h === 0) ctx.moveTo(Math.cos(ha) * rHex, Math.sin(ha) * rHex);
+          else ctx.lineTo(Math.cos(ha) * rHex, Math.sin(ha) * rHex);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
     // Player 3D Spaceship
     const blinkHide = p.invulnTimer > 0 && p.dashTimer <= 0 && Math.floor(p.invulnTimer * 18) % 2 === 0;
     if (!blinkHide) {
       const dashRatio = p.dashCooldown > 0 ? 1 - p.dashCooldown / p.dashMaxCooldown : 1;
       drawPlayerShip3D(ctx, p.x, p.y, p.angle, p.radius, p.bank, totalTime, {
         shipId: p.shipId,
+        transformed: p.transformTimer > 0,
         weaponsLv: p.weaponsLv,
         thrustersLv: p.thrustersLv,
         hullLv: p.hullLv,
@@ -5260,11 +6044,12 @@
     for (const pop of run.popups) {
       ctx.save();
       ctx.globalAlpha = clamp(pop.life / pop.maxLife, 0, 1);
-      ctx.fillStyle = pop.color;
       ctx.font = `900 ${pop.size}px 'Segoe UI', sans-serif`;
       ctx.textAlign = 'center';
-      ctx.shadowColor = 'rgba(0,0,0,0.8)';
-      ctx.shadowBlur = 6;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
       ctx.restore();
     }
@@ -5322,6 +6107,14 @@
       else if (state === 'pvp' && window.Multiplayer) window.Multiplayer.queueMissiles();
     } else if (e.code === 'Digit4' || e.code === 'Numpad4' || e.code === 'KeyF') {
       if (state === 'playing') activateNovaBeam();
+    } else if (e.code === 'Digit5' || e.code === 'Numpad5') {
+      if (state === 'playing') activateThunderAttack();
+    } else if (e.code === 'Digit6' || e.code === 'Numpad6') {
+      if (state === 'playing') activateDeathBlade();
+    } else if (e.code === 'Digit7' || e.code === 'Numpad7') {
+      if (state === 'playing') activateNanoShield();
+    } else if (e.code === 'Digit8' || e.code === 'Numpad8') {
+      if (state === 'playing') activateKamehameha();
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (state === 'playing') pauseGame();
       else if (state === 'paused') resumeGame();
@@ -5520,6 +6313,10 @@
     gadgetBar.classList.add('hidden');
     btnGadgetDrones.classList.remove('hidden');
     btnGadgetNova.classList.remove('hidden');
+    btnGadgetThunder.classList.remove('hidden');
+    btnGadgetBlade.classList.remove('hidden');
+    btnGadgetNanoShield.classList.remove('hidden');
+    btnGadgetKame.classList.remove('hidden');
     dangerVignette.classList.add('hidden');
     dangerZoneBadge.classList.add('hidden');
     missionPill.classList.add('hidden');
@@ -5725,18 +6522,6 @@
     }
   };
   document.getElementById('btn-pause').onclick = () => {
-    if (state === 'gameover' || state === 'mp_over') {
-      window.SoundFX.setBgmMode('gameover');
-    } else if (state === 'pvp') {
-      window.SoundFX.setBgmMode('boss');
-    } else if (state === 'playing' && run) {
-      if (run.player.overdriveTimer > 0) window.SoundFX.setBgmMode('overdrive');
-      else if (run.dangerZoneTimer > 0 || run.enemies.some((e) => e.type === 'boss')) window.SoundFX.setBgmMode('boss');
-      else window.SoundFX.setBgmMode('combat');
-    } else {
-      window.SoundFX.setBgmMode('menu');
-    }
-
     if (state === 'pvp' && window.Multiplayer) {
       window.Multiplayer.disconnectAndExit();
     } else {
@@ -5760,6 +6545,22 @@
   btnGadgetNova.onclick = () => {
     window.SoundFX.init();
     if (state === 'playing') activateNovaBeam();
+  };
+  btnGadgetThunder.onclick = () => {
+    window.SoundFX.init();
+    if (state === 'playing') activateThunderAttack();
+  };
+  btnGadgetBlade.onclick = () => {
+    window.SoundFX.init();
+    if (state === 'playing') activateDeathBlade();
+  };
+  btnGadgetNanoShield.onclick = () => {
+    window.SoundFX.init();
+    if (state === 'playing') activateNanoShield();
+  };
+  btnGadgetKame.onclick = () => {
+    window.SoundFX.init();
+    if (state === 'playing') activateKamehameha();
   };
   document.getElementById('btn-resume').onclick = resumeGame;
   document.getElementById('btn-pause-restart').onclick = startNewGame;
@@ -5847,6 +6648,10 @@
         stockMissiles.classList.add('hidden');
         btnGadgetDrones.classList.add('hidden');
         btnGadgetNova.classList.add('hidden');
+        btnGadgetThunder.classList.add('hidden');
+        btnGadgetBlade.classList.add('hidden');
+        btnGadgetNanoShield.classList.add('hidden');
+        btnGadgetKame.classList.add('hidden');
         dangerVignette.classList.add('hidden');
         dangerZoneBadge.classList.add('hidden');
         missionPill.classList.add('hidden');
